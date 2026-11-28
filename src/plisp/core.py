@@ -172,7 +172,9 @@ def lambda_apply(proc: types.Expression, raw_cdr: types.Expression, env: Env) ->
         for param, value in zip(params_syms, args)
     }
 
-    return eval(body, Env(env.symbols | fn_symbols, env))
+    parent = proc.env if isinstance(proc, types.Closure) else env
+
+    return eval(body, Env(fn_symbols, parent))
 
 
 @typing.overload

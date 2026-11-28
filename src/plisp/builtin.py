@@ -80,10 +80,10 @@ def quote(args: types.Expression, _env: core.Env) -> types.Expression:
     return x
 
 
-def lambda_(args: types.Expression, _env: core.Env) -> types.Cell:
+def lambda_(args: types.Expression, env: core.Env) -> types.Closure:
     (_params, _body) = lib.extract_list(args, 2)  # just check
 
-    return types.Cell(car=types.Symbol('lambda'), cdr=args)
+    return types.Closure(car=types.Symbol('lambda'), cdr=args, env=env)
 
 
 def define(args: types.Expression, env: core.Env) -> types.Expression:
