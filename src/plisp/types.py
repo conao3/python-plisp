@@ -43,6 +43,19 @@ class Int(Atom):
 
 
 @dataclasses.dataclass
+class String(Atom):
+    value: str
+
+    def __str__(self) -> str:
+        escaped = self.value.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+
+        return '"' + escaped + '"'
+
+    def __repr__(self) -> str:
+        return f'String(value={repr(self.value)})'
+
+
+@dataclasses.dataclass
 class Cell(Expression):
     car: Expression
     cdr: Expression

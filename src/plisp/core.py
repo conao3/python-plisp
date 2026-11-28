@@ -93,7 +93,7 @@ class Reader:
 
         if self.char == ':':
             pos = self.pos
-            while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()'):
+            while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()"'):
                 self.pos += 1
 
             return types.Symbol(name=self.src[pos:self.pos])
@@ -132,12 +132,28 @@ class Reader:
         if self.char == ')':
             raise types.SyntaxError('unexpected `)\'')
 
-        if (m := re.match(r'[+-]?[0-9]+(?=[ ();])', self.src[self.pos:])):
+        if self.char == '"':
+            self.pos += 1
+            chars: list[str] = []
+
+            while self.char != '"':
+                if self.char == '\\':
+                    self.pos += 1
+                    chars.append({'n': '\n'}.get(self.char, self.char))
+                else:
+                    chars.append(self.char)
+
+                self.pos += 1
+
+            self.pos += 1
+            return types.String(value=''.join(chars))
+
+        if (m := re.match(r'[+-]?[0-9]+(?=[\s();"]|$)', self.src[self.pos:])):
             self.pos += m.end()
             return types.Int(value=int(m.group()))
 
         pos = self.pos
-        while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()'):
+        while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()"'):
             self.pos += 1
 
         return types.Symbol(name=self.src[pos:self.pos])
