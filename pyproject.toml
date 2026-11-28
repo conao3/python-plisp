@@ -10,7 +10,7 @@ plisp = "plisp.cli:main"
 [tool.poetry.dependencies]
 python = "^3.11"
 
-[tool.poetry.dev-dependencies]
+[tool.poetry.group.dev.dependencies]
 pytest = "^9.2.0"
 pytest-icdiff = "^0.9"
 

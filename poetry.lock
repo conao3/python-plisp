@@ -130,4 +130,4 @@ pytest = "*"
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "6d6352d790c86a6bcb29ef98db0d134665b53342a33346993291f7518380f531"
+content-hash = "ea94f7e06d8ffa00206a56dc34dd020c619fc15d7432bdc0c2d59217177ed55f"
