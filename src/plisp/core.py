@@ -42,6 +42,10 @@ builtin_functions = {
     # out of scope of Pure Lisp
     'makunbound': types.BuiltinFunction(name='makunbound', value=builtin.makunbound),
     '1+': types.BuiltinFunction(name='1+', value=builtin.one_plus),
+    '+': types.BuiltinFunction(name='+', value=builtin.plus),
+    '-': types.BuiltinFunction(name='-', value=builtin.minus),
+    '*': types.BuiltinFunction(name='*', value=builtin.multiply),
+    '/': types.BuiltinFunction(name='/', value=builtin.divide),
 }
 
 

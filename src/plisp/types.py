@@ -116,3 +116,7 @@ class WrongNumberOfArguments(PlispError):
 
 class VoidValiable(PlispError):
     pass
+
+
+class ArithError(PlispError):
+    pass

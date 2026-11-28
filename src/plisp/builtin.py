@@ -135,3 +135,63 @@ def one_plus(args: types.Expression, _env: core.Env) -> types.Int:
         raise types.PlispError('Expected integer')
 
     return types.Int(value=x_val.value + 1)
+
+
+def _int_args(args: types.Expression, env: core.Env) -> list[int]:
+    ret: list[int] = []
+
+    for arg in lib.cell_iter(args):
+        val = core.eval(arg, env)
+
+        if not isinstance(val, types.Int):
+            raise types.WrongTypeArgument('integerp', val)
+
+        ret.append(val.value)
+
+    return ret
+
+
+def plus(args: types.Expression, env: core.Env) -> types.Int:
+    return types.Int(value=sum(_int_args(args, env)))
+
+
+def minus(args: types.Expression, env: core.Env) -> types.Int:
+    vals = _int_args(args, env)
+
+    if not vals:
+        return types.Int(value=0)
+
+    if len(vals) == 1:
+        return types.Int(value=-vals[0])
+
+    return types.Int(value=vals[0] - sum(vals[1:]))
+
+
+def multiply(args: types.Expression, env: core.Env) -> types.Int:
+    ret = 1
+
+    for val in _int_args(args, env):
+        ret *= val
+
+    return types.Int(value=ret)
+
+
+def divide(args: types.Expression, env: core.Env) -> types.Int:
+    vals = _int_args(args, env)
+
+    if not vals:
+        raise types.WrongNumberOfArguments(1, 0)
+
+    if len(vals) == 1:
+        vals = [1, vals[0]]
+
+    ret = vals[0]
+
+    for val in vals[1:]:
+        if val == 0:
+            raise types.ArithError('division by zero')
+
+        quotient = abs(ret) // abs(val)
+        ret = quotient if (ret < 0) == (val < 0) else -quotient
+
+    return types.Int(value=ret)
