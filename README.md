@@ -1,4 +1,8 @@
-# plisp
+<p align="center"><img src="docs/assets/banner.png" alt="plisp: A small Lisp interpreter written in Python" width="880"></p>
+<p align="center"><strong>A small Lisp interpreter written in Python</strong></p>
+<p align="center"><a href="https://github.com/conao3/python-plisp/actions/workflows/ci.yml"><img src="https://github.com/conao3/python-plisp/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://github.com/conao3/python-plisp/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-plisp?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#built-in-functions">Built-in Functions</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
+<h1>plisp</h1>
 
 A Pure Lisp interpreter written in Python.
 
