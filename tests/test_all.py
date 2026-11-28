@@ -1,4 +1,7 @@
+import re
+
 from plisp import core
+from plisp import types
 
 
 def test__001_read():
@@ -11,13 +14,20 @@ def test__001_read():
             if line.startswith(';;') or line.startswith(';>>>'):
                 continue
 
+            if line.startswith(';/'):
+                assert re.match(line[len(';/'):], ret)
+                continue
+
             if line.startswith(';'):
                 assert ret == line[len(';=>'):]
                 continue
 
             if line:
                 print(repr(line))
-                ret = str(core.read(line))
+                try:
+                    ret = str(core.read(line))
+                except types.PlispError as e:
+                    ret = str(e)
 
 
 def test__002_eval():
@@ -31,10 +41,17 @@ def test__002_eval():
             if line.startswith(';;') or line.startswith(';>>>'):
                 continue
 
+            if line.startswith(';/'):
+                assert re.match(line[len(';/'):], ret)
+                continue
+
             if line.startswith(';'):
                 assert ret == line[len(';=>'):]
                 continue
 
             if line:
                 print(repr(line))
-                ret = core.print(core.eval(core.read(line), env))
+                try:
+                    ret = core.print(core.eval(core.read(line), env))
+                except types.PlispError as e:
+                    ret = str(e)
