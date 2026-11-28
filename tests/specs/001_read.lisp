@@ -67,9 +67,9 @@ nil
 
 ;; Testing read of quoting
 '1
-;=>(quote 1)
+;=>'1
 '(1 2 3)
-;=>(quote (1 2 3))
+;=>'(1 2 3)
 
 ;; Testing keywords
 :kw
