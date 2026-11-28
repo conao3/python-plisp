@@ -93,7 +93,7 @@
 
 ;; Testing empty list
 ()
-;=>()
+;=>nil
 
 ;>>> deferrable=True
 ;;
