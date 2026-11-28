@@ -56,6 +56,28 @@ class String(Atom):
 
 
 @dataclasses.dataclass
+class Vector(Atom):
+    items: list[Expression]
+
+    def __str__(self) -> str:
+        return '[' + ' '.join(str(elm) for elm in self.items) + ']'
+
+    def __repr__(self) -> str:
+        return f'Vector(items={repr(self.items)})'
+
+
+@dataclasses.dataclass
+class HashMap(Atom):
+    items: list[tuple[Expression, Expression]]
+
+    def __str__(self) -> str:
+        return '{' + ' '.join(f'{key} {val}' for key, val in self.items) + '}'
+
+    def __repr__(self) -> str:
+        return f'HashMap(items={repr(self.items)})'
+
+
+@dataclasses.dataclass
 class Cell(Expression):
     car: Expression
     cdr: Expression

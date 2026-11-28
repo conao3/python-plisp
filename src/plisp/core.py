@@ -78,6 +78,18 @@ class Reader:
         while self.pos < self.lensrc and self.src[self.pos] in string.whitespace:
             self.pos += 1
 
+    def read_seq(self, close: str) -> list[types.Expression]:
+        items: list[types.Expression] = []
+
+        while True:
+            self.skip_whitespace()
+
+            if self.char == close:
+                self.pos += 1
+                return items
+
+            items.append(self.read())
+
     def read(self) -> types.Expression:
         self.skip_whitespace()
 
@@ -93,7 +105,7 @@ class Reader:
 
         if self.char == ':':
             pos = self.pos
-            while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()"'):
+            while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()[]{}"'):
                 self.pos += 1
 
             return types.Symbol(name=self.src[pos:self.pos])
@@ -129,8 +141,21 @@ class Reader:
 
             return types.Cell(car=self.read(), cdr=read_list_exp())  # TODO: recursion limit?
 
-        if self.char == ')':
-            raise types.SyntaxError('unexpected `)\'')
+        if self.char == '[':
+            self.pos += 1
+            return types.Vector(items=self.read_seq(']'))
+
+        if self.char == '{':
+            self.pos += 1
+            items = self.read_seq('}')
+
+            if len(items) % 2 != 0:
+                raise types.SyntaxError('odd number of elements in map literal')
+
+            return types.HashMap(items=list(zip(items[::2], items[1::2])))
+
+        if self.char in ')]}':
+            raise types.SyntaxError(f'unexpected `{self.char}\'')
 
         if self.char == '"':
             self.pos += 1
@@ -148,12 +173,12 @@ class Reader:
             self.pos += 1
             return types.String(value=''.join(chars))
 
-        if (m := re.match(r'[+-]?[0-9]+(?=[\s();"]|$)', self.src[self.pos:])):
+        if (m := re.match(r'[+-]?[0-9]+(?=[\s()\[\]{};"]|$)', self.src[self.pos:])):
             self.pos += m.end()
             return types.Int(value=int(m.group()))
 
         pos = self.pos
-        while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()"'):
+        while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()[]{}"'):
             self.pos += 1
 
         return types.Symbol(name=self.src[pos:self.pos])
@@ -219,6 +244,12 @@ def eval(x: Optional[types.Expression], env: Env = global_env):
             raise types.PlispError(f'Undefined symbol {x.name}')
 
         return ret
+
+    if isinstance(x, types.Vector):
+        return types.Vector(items=[eval(elm, env) for elm in x.items])
+
+    if isinstance(x, types.HashMap):
+        return types.HashMap(items=[(key, eval(val, env)) for key, val in x.items])
 
     if not isinstance(x, types.Cell):
         return x
