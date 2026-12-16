@@ -1,7 +1,6 @@
 import re
 
-from plisp import core
-from plisp import types
+from plisp import core, types
 
 
 def test__001_read():
@@ -11,7 +10,7 @@ def test__001_read():
         for line in f:
             line = line.strip()
 
-            if line.startswith(';;') or line.startswith(';>>>'):
+            if line.startswith((';;', ';>>>')):
                 continue
 
             if line.startswith(';/'):
@@ -38,7 +37,7 @@ def test__002_eval():
         for line in f:
             line = line.strip()
 
-            if line.startswith(';;') or line.startswith(';>>>'):
+            if line.startswith((';;', ';>>>')):
                 continue
 
             if line.startswith(';/'):

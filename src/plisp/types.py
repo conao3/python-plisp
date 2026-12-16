@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import json
-from typing import Any, Optional, Callable
 import dataclasses
+import json
+from collections.abc import Callable
+from typing import Any
 
 from . import util
 
@@ -18,13 +19,13 @@ class Atom(Expression):
 @dataclasses.dataclass
 class Symbol(Atom):
     name: str
-    value: Optional[Expression] = None
+    value: Expression | None = None
 
     def __str__(self) -> str:
         return self.name
 
     def __repr__(self) -> str:
-        return f'Symbol(name={repr(self.name)}, value={repr(self.value)})'
+        return f'Symbol(name={self.name!r}, value={self.value!r})'
 
 
 NIL = Symbol('nil')
@@ -39,7 +40,7 @@ class Int(Atom):
         return str(self.value)
 
     def __repr__(self) -> str:
-        return f'Int(value={repr(self.value)})'
+        return f'Int(value={self.value!r})'
 
 
 @dataclasses.dataclass
@@ -52,7 +53,7 @@ class String(Atom):
         return '"' + escaped + '"'
 
     def __repr__(self) -> str:
-        return f'String(value={repr(self.value)})'
+        return f'String(value={self.value!r})'
 
 
 @dataclasses.dataclass
@@ -63,7 +64,7 @@ class Vector(Atom):
         return '[' + ' '.join(str(elm) for elm in self.items) + ']'
 
     def __repr__(self) -> str:
-        return f'Vector(items={repr(self.items)})'
+        return f'Vector(items={self.items!r})'
 
 
 @dataclasses.dataclass
@@ -74,7 +75,7 @@ class HashMap(Atom):
         return '{' + ' '.join(f'{key} {val}' for key, val in self.items) + '}'
 
     def __repr__(self) -> str:
-        return f'HashMap(items={repr(self.items)})'
+        return f'HashMap(items={self.items!r})'
 
 
 @dataclasses.dataclass
@@ -103,7 +104,7 @@ class Cell(Expression):
         return '(' + ' '.join(lst) + ' . ' + str(cell) + ')'
 
     def __repr__(self) -> str:
-        return f'Cell(car={repr(self.car)}, cdr={repr(self.cdr)})'
+        return f'Cell(car={self.car!r}, cdr={self.cdr!r})'
 
 
 @dataclasses.dataclass
@@ -111,7 +112,7 @@ class Closure(Cell):
     env: Any
 
     def __repr__(self) -> str:
-        return f'Closure(car={repr(self.car)}, cdr={repr(self.cdr)})'
+        return f'Closure(car={self.car!r}, cdr={self.cdr!r})'
 
 
 @dataclasses.dataclass
@@ -123,7 +124,7 @@ class BuiltinFunction(Expression):
         return f'<builtin function {self.name}>'
 
     def __repr__(self) -> str:
-        return f'BuiltinFunction(name={repr(self.name)}, fn={repr(self.value)})'
+        return f'BuiltinFunction(name={self.name!r}, fn={self.value!r})'
 
 
 class PlispError(Exception):

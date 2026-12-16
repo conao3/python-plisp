@@ -1,30 +1,28 @@
 from __future__ import annotations
 
 import re
-import string
 import typing
-from typing import Optional
 
-from . import types
-from . import builtin
-from . import lib
+from . import builtin, lib, types
 
 
 class Env:
     def __init__(
         self,
-        symbols: dict[str, types.Symbol] = {},
-        parent: Optional['Env'] = None,
+        symbols: dict[str, types.Symbol] | None = None,
+        parent: Env | None = None,
     ):
         self.parent = parent
-        self.symbols = symbols
+        self.symbols = {} if symbols is None else symbols
 
-    def find(self, name: str) -> Optional[Env]:
+    def find(self, name: str) -> Env | None:
         if name in self.symbols:
             return self
 
         if self.parent:
             return self.parent.find(name)
+
+        return None
 
 
 builtin_functions = {
@@ -56,6 +54,10 @@ def create_env() -> Env:
 global_env = create_env()
 
 
+_TOKEN_DELIMITERS = '()[]{};"'
+_INTEGER = re.compile(r'[+-]?[0-9]+')
+
+
 class Reader:
     def __init__(self, src: str):
         self.src = src
@@ -75,71 +77,63 @@ class Reader:
         return self.src[self.pos + 1]
 
     def skip_whitespace(self):
-        while self.pos < self.lensrc and self.src[self.pos] in string.whitespace:
+        while self.pos < self.lensrc and self.src[self.pos].isspace():
             self.pos += 1
+
+    def skip_trivia(self) -> None:
+        while True:
+            self.skip_whitespace()
+            if self.pos == self.lensrc or self.char != ';':
+                return
+
+            end = self.src.find('\n', self.pos)
+            self.pos = self.lensrc if end == -1 else end + 1
 
     def read_seq(self, close: str) -> list[types.Expression]:
         items: list[types.Expression] = []
 
         while True:
-            self.skip_whitespace()
-
+            self.skip_trivia()
             if self.char == close:
                 self.pos += 1
                 return items
 
             items.append(self.read())
 
-    def read(self) -> types.Expression:
-        self.skip_whitespace()
+    def read_list(self) -> types.Expression:
+        items: list[types.Expression] = []
+        tail: types.Expression = types.NIL
 
-        if self.char == ';':
-            while self.src[self.pos] != '\n':
+        while True:
+            self.skip_trivia()
+            if self.char == ')':
+                break
+            if items and self.char == '.':
                 self.pos += 1
-            return self.read()  # TODO: recursion limit?
+                tail = self.read()
+                self.skip_trivia()
+                if self.char != ')':
+                    raise types.SyntaxError("Expected ')' after cons cdr")
+                break
+
+            items.append(self.read())
+
+        self.pos += 1
+        for item in reversed(items):
+            tail = types.Cell(car=item, cdr=tail)
+        return tail
+
+    def read(self) -> types.Expression:
+        self.skip_trivia()
 
         if self.char == "'":
             self.pos += 1
             body = types.Cell(car=self.read(), cdr=types.NIL)
             return types.Cell(car=types.Symbol('quote'), cdr=body)
 
-        if self.char == ':':
-            pos = self.pos
-            while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()[]{}"'):
-                self.pos += 1
-
-            return types.Symbol(name=self.src[pos:self.pos])
-
         if self.char == '(':
             self.pos += 1
-
-            self.skip_whitespace()
-
-            if self.char == ')':  # type: ignore
-                self.pos += 1
-                return types.NIL
-
-            # list notation
-            def read_list_exp() -> types.Expression:
-                self.skip_whitespace()
-                if self.char == ')':
-                    self.pos += 1
-                    return types.NIL
-
-                if self.char == '.':  # cons notation
-                    self.pos += 1
-                    ret = self.read()
-
-                    self.skip_whitespace()
-                    if self.char == ')':  # type: ignore
-                        self.pos += 1
-                        return ret
-
-                    raise types.PlispError('Expected `)\' after cons cdr')
-
-                return types.Cell(car=self.read(), cdr=read_list_exp())
-
-            return types.Cell(car=self.read(), cdr=read_list_exp())  # TODO: recursion limit?
+            return self.read_list()
 
         if self.char == '[':
             self.pos += 1
@@ -173,36 +167,49 @@ class Reader:
             self.pos += 1
             return types.String(value=''.join(chars))
 
-        if (m := re.match(r'[+-]?[0-9]+(?=[\s()\[\]{};"]|$)', self.src[self.pos:])):
-            self.pos += m.end()
-            return types.Int(value=int(m.group()))
-
-        pos = self.pos
-        while self.pos < self.lensrc and self.src[self.pos] not in (string.whitespace + '()[]{}"'):
+        start = self.pos
+        while self.pos < self.lensrc and not (
+            self.char.isspace() or self.char in _TOKEN_DELIMITERS
+        ):
             self.pos += 1
 
-        return types.Symbol(name=self.src[pos:self.pos])
+        token = self.src[start:self.pos]
+        if _INTEGER.fullmatch(token):
+            try:
+                return types.Int(value=int(token))
+            except ValueError as exc:
+                raise types.SyntaxError('Integer literal exceeds the decimal digit limit') from exc
+
+        return types.Symbol(name=token)
 
 
-def read(x: Optional[str]) -> Optional[types.Expression]:
+def read(x: str | None) -> types.Expression | None:
+    """Read the first form, or return None if there are no forms."""
     if not x:
-        return
+        return None
 
-    return Reader(x).read()
+    reader = Reader(x)
+    reader.skip_trivia()
+    return reader.read() if reader.pos < reader.lensrc else None
+
+
+def read_all(x: str) -> list[types.Expression]:
+    """Read every form without evaluating it."""
+    reader = Reader(x)
+    forms: list[types.Expression] = []
+    while True:
+        reader.skip_trivia()
+        if reader.pos == reader.lensrc:
+            return forms
+
+        forms.append(reader.read())
 
 
 def lambda_apply(proc: types.Expression, raw_cdr: types.Expression, env: Env) -> types.Expression:
     if not isinstance(proc, types.Cell):
         raise types.PlispError(f'Expected function, got {proc}')
 
-    args = [eval(elm, env) for elm in lib.cell_iter(raw_cdr)]
-
-    if (
-        (proc is None) or
-        (not lib.listp(proc)) or
-        (not isinstance(proc.car, types.Symbol)) or
-        (proc.car.name != 'lambda')
-    ):
+    if not isinstance(proc.car, types.Symbol) or proc.car.name != 'lambda':
         raise types.PlispError(f'Expected lambda, got {proc}')
 
     (params, body) = lib.extract_list(proc.cdr, 2)
@@ -211,6 +218,11 @@ def lambda_apply(proc: types.Expression, raw_cdr: types.Expression, env: Env) ->
     if not all(isinstance(elm, types.Symbol) for elm in params_lst):
         raise types.PlispError(f'Expected list of symbols, got {params}')
 
+    raw_args = list(lib.cell_iter(raw_cdr))
+    if len(params_lst) != len(raw_args):
+        raise types.WrongNumberOfArguments(len(params_lst), len(raw_args))
+
+    args = [eval(arg, env) for arg in raw_args]
     params_syms = typing.cast(list[types.Symbol], params_lst)
     fn_symbols = {
         param.name: types.Symbol(name=param.name, value=value)
@@ -223,19 +235,24 @@ def lambda_apply(proc: types.Expression, raw_cdr: types.Expression, env: Env) ->
 
 
 @typing.overload
-def eval(x: None, env: Env) -> None: ...
+def eval(x: None, env: Env = ...) -> None: ...
 
 @typing.overload
-def eval(x: types.Expression, env: Env) -> types.Expression: ...
+def eval(x: types.Expression, env: Env = ...) -> types.Expression: ...
 
-def eval(x: Optional[types.Expression], env: Env = global_env):
+def eval(
+    x: types.Expression | None, env: Env = global_env
+) -> types.Expression | None:
     if not x:
         return
 
     if isinstance(x, types.Symbol):
-        if x.name == 'nil': return types.NIL
-        if x.name == 't': return types.T
-        if x.name.startswith(':'): return x
+        if x.name == 'nil':
+            return types.NIL
+        if x.name == 't':
+            return types.T
+        if x.name.startswith(':'):
+            return x
 
         if (
             (not (e := env.find(x.name))) or
@@ -265,12 +282,20 @@ def eval(x: Optional[types.Expression], env: Env = global_env):
     return lambda_apply(proc, x.cdr, env)
 
 
-def print(x: Optional[types.Expression]) -> Optional[str]:
+def print(x: types.Expression | None) -> str | None:
     if not x:
         return
 
     return str(x)
 
 
-def rep(x: str) -> Optional[str]:
-    return print(eval(read(x)))  # type: ignore
+def rep(x: str) -> str | None:
+    return print(eval(read(x)))
+
+
+def rep_all(x: str, env: Env = global_env) -> str | None:
+    """Evaluate all forms in order and return the last printed representation."""
+    result = None
+    for form in read_all(x):
+        result = eval(form, env)
+    return print(result)

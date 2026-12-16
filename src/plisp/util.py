@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 
-
 pat_camel = re.compile(r'(?<!^)(?=[A-Z])')
 
 

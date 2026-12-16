@@ -12,8 +12,8 @@ This project implements the original Lisp primitives as defined by John McCarthy
 
 - Core Lisp primitives: `atom`, `eq`, `car`, `cdr`, `cons`, `cond`, `quote`
 - Lambda expressions and function definitions
-- Interactive REPL with command history
-- File-based script execution
+- Interactive REPL with command history where readline is available
+- Script execution from files, standard input, or inline source
 - Clean, readable implementation using Python dataclasses
 
 ## Installation
@@ -49,10 +49,10 @@ plisp> (cdr '(a b c))
 (b c)
 plisp> (cons 'x '(y z))
 (x y z)
-plisp> (define square (lambda (x) (cons x x)))
-(lambda (x) (cons x x))
-plisp> (square 'a)
-(a . a)
+plisp> (define square (lambda (x) (* x x)))
+(lambda (x) (* x x))
+plisp> (square 5)
+25
 ```
 
 ### Execute a File
@@ -66,8 +66,26 @@ plisp -i script.lisp
 Read from standard input:
 
 ```bash
-echo "(car '(hello world))" | plisp -i -
+printf '%s\n' '(define x 7)' '(* x x)' | plisp -i -
+# 49
 ```
+
+Files and standard input may contain several forms. plisp reads the whole script,
+evaluates forms in order in the same environment, and prints only the last
+result. Use `(print value)` to emit intermediate output. Empty or comment-only
+input produces no output. A semicolon starts a comment through the end of its
+line, except inside a string.
+
+### Evaluate Inline Source
+
+```bash
+plisp --eval '(define x 7) (* x x)'
+# 49
+```
+
+`-e` is shorthand for `--eval`. Inline source follows the same rules as scripts
+and cannot be combined with `--input`. Errors in scripts or inline source are
+written to standard error and produce a nonzero exit status.
 
 ### Debug Mode
 
@@ -108,8 +126,8 @@ poetry run pytest
 
 ## Requirements
 
-- Python 3.10 or higher
+- Python 3.11 or higher
 
 ## License
 
-MIT
+Apache-2.0. See [LICENSE](LICENSE).

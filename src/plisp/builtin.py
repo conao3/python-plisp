@@ -1,9 +1,8 @@
 from __future__ import annotations
+
 import builtins
 
-from . import types
-from . import lib
-from . import core
+from . import core, lib, types
 
 
 def atom(args: types.Expression, _env: core.Env) -> types.Symbol:
@@ -94,8 +93,7 @@ def define(args: types.Expression, env: core.Env) -> types.Expression:
 
     val = core.eval(y, env)
 
-    x.value = val
-    env.symbols[x.name] = x
+    env.symbols[x.name] = types.Symbol(name=x.name, value=val)
 
     return val
 
