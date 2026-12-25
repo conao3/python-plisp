@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import re
 import typing
 
@@ -289,10 +290,21 @@ def print(x: types.Expression | None) -> str | None:
     return str(x)
 
 
+@contextlib.contextmanager
+def _recursion_guard() -> typing.Iterator[None]:
+    """Report exhaustion of the Python stack as a Lisp error."""
+    try:
+        yield
+    except RecursionError as exc:
+        raise types.PlispError('Recursion depth exceeded') from exc
+
+
+@_recursion_guard()
 def rep(x: str) -> str | None:
     return print(eval(read(x)))
 
 
+@_recursion_guard()
 def rep_all(x: str, env: Env = global_env) -> str | None:
     """Evaluate all forms in order and return the last printed representation."""
     result = None

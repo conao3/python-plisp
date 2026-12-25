@@ -37,7 +37,10 @@ class Int(Atom):
     value: int
 
     def __str__(self) -> str:
-        return str(self.value)
+        try:
+            return str(self.value)
+        except ValueError as exc:
+            raise ArithError('Integer exceeds the decimal digit limit') from exc
 
     def __repr__(self) -> str:
         return f'Int(value={self.value!r})'
@@ -127,11 +130,19 @@ class BuiltinFunction(Expression):
         return f'BuiltinFunction(name={self.name!r}, fn={self.value!r})'
 
 
+def _error_arg(arg: object) -> str:
+    """Describe an error argument, even if it has no printed representation."""
+    try:
+        return str(arg)
+    except (PlispError, RecursionError):
+        return f'<{type(arg).__name__}>'
+
+
 class PlispError(Exception):
     def __str__(self) -> str:
         name = util.camel_to_kebab(self.__class__.__name__)
 
-        return f'({name} {" ".join([json.dumps(elm, default=str) for elm in self.args])})'
+        return f'({name} {" ".join([json.dumps(elm, default=_error_arg) for elm in self.args])})'
 
 
 class SyntaxError(PlispError):

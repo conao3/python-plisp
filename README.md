@@ -85,7 +85,9 @@ plisp --eval '(define x 7) (* x x)'
 
 `-e` is shorthand for `--eval`. Inline source follows the same rules as scripts
 and cannot be combined with `--input`. Errors in scripts or inline source are
-written to standard error and produce a nonzero exit status.
+written to standard error and produce a nonzero exit status. These include
+recursion or nesting that exceeds the Python recursion limit, and printing an
+integer that exceeds the Python decimal digit limit.
 
 ### Debug Mode
 

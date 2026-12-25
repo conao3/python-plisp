@@ -54,6 +54,40 @@ def test_cli_stops_on_syntax_and_eval_errors(source):
     assert "Traceback" not in result.stderr
 
 
+BIG_INT = f"(* {'9' * 4000} {'9' * 4000})"
+LIMIT_SOURCES = [
+    ("(define f (lambda (x) (f x))) (f 1)", "Recursion depth exceeded"),
+    ("(" * 3000 + ")" * 3000, "Recursion depth exceeded"),
+    (BIG_INT, "decimal digit limit"),
+    (f"(print {BIG_INT})", "decimal digit limit"),
+    (f"({BIG_INT})", "decimal digit limit"),
+    (f"(+ 1 (cons {BIG_INT} nil))", '(wrong-type-argument "integerp" "<Cell>")'),
+]
+
+
+@pytest.mark.parametrize(("source", "message"), LIMIT_SOURCES)
+def test_cli_reports_interpreter_limits_as_lisp_errors(source, message):
+    result = run_cli("-i", "-", stdin=source)
+
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr.startswith("Error: ")
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize(("source", "message"), LIMIT_SOURCES)
+def test_repl_continues_after_interpreter_limits(source, message):
+    # The REPL reads one form per line.
+    lines = source.replace(") (f 1)", ")\n(f 1)")
+    result = run_cli(stdin=f"{lines}\n(+ 1 2)\n")
+
+    assert result.returncode == 0
+    assert message in result.stdout
+    assert result.stdout.endswith("plisp> 3\nplisp> ")
+    assert result.stderr == ""
+
+
 def test_cli_debug_mode_shows_traceback():
     result = run_cli("--debug", "-e", "unknown")
 
