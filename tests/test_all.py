@@ -7,8 +7,8 @@ def test__001_read():
     with open('./tests/specs/001_read.lisp', 'r') as f:
         ret = None
 
-        for line in f:
-            line = line.strip()
+        for raw_line in f:
+            line = raw_line.strip()
 
             if line.startswith((';;', ';>>>')):
                 continue
@@ -24,7 +24,7 @@ def test__001_read():
             if line:
                 print(repr(line))
                 try:
-                    ret = str(core.read(line))
+                    ret = str(core.read(raw_line.rstrip('\n')))
                 except types.PlispError as e:
                     ret = str(e)
 

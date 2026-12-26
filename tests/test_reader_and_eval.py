@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from plisp import core, types
@@ -101,3 +103,58 @@ def test_nested_closure_captures_its_defining_scope():
     (add-seven 2)
     """
     assert core.rep_all(source, core.create_env()) == "9"
+
+
+@pytest.mark.parametrize("name", ["nil", "t", ":x"])
+def test_define_rejects_constants_before_evaluation(name, capsys):
+    env = core.create_env()
+    with pytest.raises(types.PlispError, match=f"Cannot define constant {name}"):
+        core.rep_all(f"(define {name} (print 2))", env)
+    assert env.find(name) is None
+    assert core.rep_all(name, env) == name
+    assert capsys.readouterr().out == ""
+
+
+def test_cond_requires_a_proper_clause_list_and_short_circuits():
+    for source in ["(cond (t 1) . x)", "(cond (nil 1) . x)"]:
+        with pytest.raises(types.WrongTypeArgument):
+            core.rep_all(source, core.create_env())
+    assert core.rep_all("(cond (t 1) (t unknown))", core.create_env()) == "1"
+    assert core.rep_all("(cond (t 1) 2)", core.create_env()) == "1"
+
+
+@pytest.mark.parametrize(
+    ("source", "printed"),
+    [
+        ("(cons 'a (cons '.b nil))", "(a . (.b))"),
+        ("(cons 'a (cons '.b (cons '.c 'd)))", "(a . (.b . (.c . d)))"),
+        ("(cons 'a (cons '. '.b))", "(a . (. . .b))"),
+        ("(cons '.a (cons 'b nil))", "(.a b)"),
+        ("(cons 'a '.b)", "(a . .b)"),
+    ],
+)
+def test_dot_leading_symbols_in_lists_round_trip(source, printed):
+    value = core.eval(core.read(source), core.create_env())
+    assert str(value) == printed
+    assert core.read(printed) == value
+
+
+def test_symbols_end_at_every_whitespace_character_and_delimiter():
+    ends = {chr(i) for i in range(sys.maxunicode + 1) if chr(i).isspace()} | set('()[]{};"')
+    chars = map(chr, range(sys.maxunicode + 1))
+    assert {char for char in chars if not core._TOKEN.fullmatch(char)} == ends
+
+    long_name = "x" * 1024
+    for end in ends:
+        reader = core.Reader(long_name + end)
+        assert reader.read() == types.Symbol(long_name)
+        assert reader.pos == len(long_name)
+
+
+def test_reader_subclass_can_override_characters():
+    class CommaReader(core.Reader):
+        @property
+        def char(self):
+            return " " if super().char == "," else super().char
+
+    assert CommaReader("a,b").read() == types.Symbol("a")

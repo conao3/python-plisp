@@ -89,7 +89,7 @@
 
 ;;; This should throw an error with no return value
 (abc 1 2 3)
-;/.+
+;=>(plisp-error "Undefined symbol abc")
 
 ;; Testing empty list
 ()

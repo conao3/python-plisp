@@ -60,7 +60,7 @@ def cons(args: types.Expression, _env: core.Env) -> types.Cell:
 
 
 def cond(args: types.Expression, env: core.Env) -> types.Expression:
-    for arg in lib.cell_iter(args):
+    for arg in list(lib.cell_iter(args)):  # check the whole clause list first
         if not isinstance(arg, types.Cell):
             raise types.PlispError('Expected cons cell')
 
@@ -90,6 +90,10 @@ def define(args: types.Expression, env: core.Env) -> types.Expression:
 
     if not isinstance(x, types.Symbol):
         raise types.PlispError('Expected symbol')
+
+    # core.eval never looks these names up, so a binding would have no effect.
+    if x.name in ('nil', 't') or x.name.startswith(':'):
+        raise types.PlispError(f'Cannot define constant {x.name}')
 
     val = core.eval(y, env)
 

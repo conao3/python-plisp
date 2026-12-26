@@ -56,6 +56,7 @@ global_env = create_env()
 
 
 _TOKEN_DELIMITERS = '()[]{};"'
+_TOKEN = re.compile(r'[^\s' + re.escape(_TOKEN_DELIMITERS) + ']*')
 _INTEGER = re.compile(r'[+-]?[0-9]+')
 
 
@@ -169,10 +170,13 @@ class Reader:
             return types.String(value=''.join(chars))
 
         start = self.pos
-        while self.pos < self.lensrc and not (
-            self.char.isspace() or self.char in _TOKEN_DELIMITERS
-        ):
-            self.pos += 1
+        if type(self) is Reader and type(self.src) is str:
+            self.pos = _TOKEN.match(self.src, start, self.lensrc).end()
+        else:  # Subclasses may override how characters are read.
+            while self.pos < self.lensrc and not (
+                self.char.isspace() or self.char in _TOKEN_DELIMITERS
+            ):
+                self.pos += 1
 
         token = self.src[start:self.pos]
         if _INTEGER.fullmatch(token):

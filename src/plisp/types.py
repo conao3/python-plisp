@@ -96,15 +96,21 @@ class Cell(Expression):
             return "'" + str(self.cdr.car)
 
         lst: list[str] = []
+        close = ')'
         cell = self
         while isinstance(cell, Cell):
-            lst.append(str(cell.car))
+            car = str(cell.car)
+            if lst and car.startswith('.'):
+                # The reader takes a dot here as the cdr marker, so nest the tail.
+                car = '. (' + car
+                close += ')'
+            lst.append(car)
             cell = cell.cdr
 
-        if cell == NIL:
-            return '(' + ' '.join(lst) + ')'
+        if cell != NIL:
+            lst.append('. ' + str(cell))
 
-        return '(' + ' '.join(lst) + ' . ' + str(cell) + ')'
+        return '(' + ' '.join(lst) + close
 
     def __repr__(self) -> str:
         return f'Cell(car={self.car!r}, cdr={self.cdr!r})'
