@@ -1,0 +1,121 @@
+plisp = plisp.cli:main
+CLI  [-i PATH | --input PATH | -e SOURCE | --eval SOURCE] [--debug] [-h | --help]
+PATH - reads stdin. No source starts the REPL.
+
+plisp.builtin
+def atom(args: types.Expression, _env: core.Env) -> types.Symbol:
+def eq(args: types.Expression, _env: core.Env) -> types.Symbol:
+def car(args: types.Expression, _env: core.Env) -> types.Expression:
+def cdr(args: types.Expression, _env: core.Env) -> types.Expression:
+def cons(args: types.Expression, _env: core.Env) -> types.Cell:
+def cond(args: types.Expression, env: core.Env) -> types.Expression:
+def quote(args: types.Expression, _env: core.Env) -> types.Expression:
+def lambda_(args: types.Expression, env: core.Env) -> types.Closure:
+def define(args: types.Expression, env: core.Env) -> types.Expression:
+def print(args: types.Expression, _env: core.Env) -> types.Expression:
+def makunbound(args: types.Expression, env: core.Env) -> types.Expression:
+def one_plus(args: types.Expression, _env: core.Env) -> types.Int:
+def plus(args: types.Expression, env: core.Env) -> types.Int:
+def minus(args: types.Expression, env: core.Env) -> types.Int:
+def multiply(args: types.Expression, env: core.Env) -> types.Int:
+def divide(args: types.Expression, env: core.Env) -> types.Int:
+
+plisp.cli
+logger = logging.getLogger(__name__)
+def repl(debug=False):
+def main(argv: Sequence[str] | None=None) -> int:
+
+plisp.core
+class Env()
+    def __init__(self, symbols: dict[str, types.Symbol] | None=None, parent: Env | None=None):
+    self.parent
+    self.symbols
+    def find(self, name: str) -> Env | None:
+builtin_functions
+    atom -> builtin.atom
+    eq -> builtin.eq
+    car -> builtin.car
+    cdr -> builtin.cdr
+    cons -> builtin.cons
+    cond -> builtin.cond
+    quote -> builtin.quote
+    lambda -> builtin.lambda_
+    define -> builtin.define
+    print -> builtin.print
+    makunbound -> builtin.makunbound
+    1+ -> builtin.one_plus
+    + -> builtin.plus
+    - -> builtin.minus
+    * -> builtin.multiply
+    / -> builtin.divide
+def create_env() -> Env:
+global_env = create_env()
+class Reader()
+    def __init__(self, src: str):
+    self.src
+    self.pos
+    self.lensrc
+    @property
+    def char(self) -> str:
+    @property
+    def peek_char(self) -> str:
+    def skip_whitespace(self):
+    def skip_trivia(self) -> None:
+    def read_seq(self, close: str) -> list[types.Expression]:
+    def read_list(self) -> types.Expression:
+    def read(self) -> types.Expression:
+def read(x: str | None) -> types.Expression | None:
+def read_all(x: str) -> list[types.Expression]:
+def lambda_apply(proc: types.Expression, raw_cdr: types.Expression, env: Env) -> types.Expression:
+@typing.overload
+def eval(x: None, env: Env=...) -> None:
+@typing.overload
+def eval(x: types.Expression, env: Env=...) -> types.Expression:
+def eval(x: types.Expression | None, env: Env=global_env) -> types.Expression | None:
+def print(x: types.Expression | None) -> str | None:
+@_recursion_guard()
+def rep(x: str) -> str | None:
+@_recursion_guard()
+def rep_all(x: str, env: Env=global_env) -> str | None:
+
+plisp.lib
+def listp(exp: types.Expression) -> TypeGuard[types.Cell]:
+def extract_list(arg: types.Expression, num: int=1) -> list[types.Expression]:
+def cell_iter(arg: types.Expression) -> typing.Iterator[types.Expression]:
+
+plisp.types
+class Expression()
+class Atom(Expression)
+class Symbol(Atom)
+    name: str
+    value: Expression | None = None
+NIL = Symbol('nil')
+T = Symbol('t')
+class Int(Atom)
+    value: int
+class String(Atom)
+    value: str
+class Vector(Atom)
+    items: list[Expression]
+class HashMap(Atom)
+    items: list[tuple[Expression, Expression]]
+class Cell(Expression)
+    car: Expression
+    cdr: Expression
+class Closure(Cell)
+    env: Any
+class BuiltinFunction(Expression)
+    name: str
+    value: Callable[..., Expression]
+class PlispError(Exception)
+class SyntaxError(PlispError)
+class EvalError(PlispError)
+class WrongTypeArgument(PlispError)
+class WrongNumberOfArguments(PlispError)
+class VoidValiable(PlispError)
+class ArithError(PlispError)
+
+plisp.util
+pat_camel = re.compile('(?<!^)(?=[A-Z])')
+def camel_to_kebab(arg: str) -> str:
+def camel_to_snake(arg: str) -> str:

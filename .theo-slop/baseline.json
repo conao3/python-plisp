@@ -1,0 +1,61 @@
+{
+  "base": "a8f881e8e8e8413f53828e80bdbc976340aa1f64",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "dependencies": "poetry.lock Linux packages installed by uv in .venv",
+  "command": "PYTHONPATH=src .venv/bin/python -m pytest -q",
+  "runs": [
+    {
+      "wall_ns": 2649513276,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1975166194,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1852881245,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1971033201,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 2011965745,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1699587563,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1885990942,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1959328206,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 2127172401,
+      "exit": 0,
+      "passed": 54
+    },
+    {
+      "wall_ns": 1843744090,
+      "exit": 0,
+      "passed": 54
+    }
+  ],
+  "median_wall_ns": 1965180703.5,
+  "failed_runs": 0
+}
