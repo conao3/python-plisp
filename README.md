@@ -1,28 +1,13 @@
 <p align="center"><img src="docs/assets/banner.png" alt="plisp: A small Lisp interpreter written in Python" width="880"></p>
 <p align="center"><strong>A small Lisp interpreter written in Python</strong></p>
-<p align="center"><a href="https://github.com/conao3/python-plisp/actions/workflows/ci.yml"><img src="https://github.com/conao3/python-plisp/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://github.com/conao3/python-plisp/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-plisp?style=flat" alt="GitHub stars"></a></p>
-<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#built-in-functions">Built-in Functions</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
-<h1>plisp</h1>
+<p align="center"><a href="https://github.com/conao3/python-plisp/actions/workflows/ci.yml"><img src="https://github.com/conao3/python-plisp/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/python-plisp" alt="License"></a> <a href="https://github.com/conao3/python-plisp/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-plisp?style=flat" alt="GitHub stars"></a></p>
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#built-in-functions">Built-in Functions</a> | <a href="#license">License</a></p>
 
-A Pure Lisp interpreter written in Python.
-
-This project implements the original Lisp primitives as defined by John McCarthy, providing a minimal yet complete Lisp environment for learning and experimentation.
-
-## Features
-
-- Core Lisp primitives: `atom`, `eq`, `car`, `cdr`, `cons`, `cond`, `quote`
-- Lambda expressions and function definitions
-- Interactive REPL with command history where readline is available
-- Script execution from files, standard input, or inline source
-- Clean, readable implementation using Python dataclasses
+Understanding how a minimal Lisp evaluates S-expressions is easiest with a compact, readable implementation. `plisp` is a small Pure Lisp interpreter written in Python that provides an interactive REPL, file and stdin execution, and inline expression evaluation.
 
 ## Installation
 
-```bash
-pip install plisp
-```
-
-Or install from source:
+Clone the repository and install the package locally:
 
 ```bash
 git clone https://github.com/conao3/python-plisp.git
@@ -32,104 +17,49 @@ pip install .
 
 ## Usage
 
-### Interactive REPL
-
-Start the interactive interpreter:
+Run `plisp` interactively, evaluate a file or stdin, or pass a one-liner with `-e`:
 
 ```bash
+# Start the interactive REPL
 plisp
+
+# Evaluate an inline expression
+plisp -e '(car (cons (quote a) (quote b)))'
+# a
+
+# Run a script file or read from stdin
+plisp -i script.lisp
+echo '(print (quote hello))' | plisp -i -
+
+# Print debug trace during evaluation
+plisp --debug -e '(eq (quote x) (quote x))'
 ```
 
-Example session:
+Example REPL session:
 
 ```lisp
-plisp> (car '(a b c))
-a
-plisp> (cdr '(a b c))
-(b c)
-plisp> (cons 'x '(y z))
-(x y z)
-plisp> (define square (lambda (x) (* x x)))
-(lambda (x) (* x x))
-plisp> (square 5)
-25
-```
-
-### Execute a File
-
-Run a Lisp script from a file:
-
-```bash
-plisp -i script.lisp
-```
-
-Read from standard input:
-
-```bash
-printf '%s\n' '(define x 7)' '(* x x)' | plisp -i -
-# 49
-```
-
-Files and standard input may contain several forms. plisp reads the whole script,
-evaluates forms in order in the same environment, and prints only the last
-result. Use `(print value)` to emit intermediate output. Empty or comment-only
-input produces no output. A semicolon starts a comment through the end of its
-line, except inside a string.
-
-### Evaluate Inline Source
-
-```bash
-plisp --eval '(define x 7) (* x x)'
-# 49
-```
-
-`-e` is shorthand for `--eval`. Inline source follows the same rules as scripts
-and cannot be combined with `--input`. Errors in scripts or inline source are
-written to standard error and produce a nonzero exit status. These include
-recursion or nesting that exceeds the Python recursion limit, and printing an
-integer that exceeds the Python decimal digit limit.
-
-### Debug Mode
-
-Enable debug mode for detailed error traces:
-
-```bash
-plisp --debug
+> (define second (lambda (xs) (car (cdr xs))))
+> (second (quote (a b c)))
+b
 ```
 
 ## Built-in Functions
 
-| Function | Description |
-|----------|-------------|
-| `atom`   | Returns `t` if the argument is an atom, `nil` otherwise |
-| `eq`     | Returns `t` if two atoms are equal |
-| `car`    | Returns the first element of a cons cell |
-| `cdr`    | Returns the rest of a cons cell |
-| `cons`   | Constructs a new cons cell |
-| `cond`   | Conditional expression |
-| `quote`  | Returns the argument unevaluated |
+`plisp` implements ten core Pure Lisp primitives and forms:
+
+| Form | Description |
+| --- | --- |
+| `atom` | Returns true when the argument is an atom |
+| `eq` | Tests equality of two atoms |
+| `car` | Returns the first element of a cons cell |
+| `cdr` | Returns the rest of a cons cell |
+| `cons` | Constructs a new pair from two values |
+| `cond` | Evaluates conditional clauses in order |
+| `quote` | Returns an expression without evaluating it |
 | `lambda` | Creates an anonymous function |
-| `define` | Binds a value to a symbol |
-| `print`  | Prints a value and returns it |
-
-## Development
-
-Install development dependencies:
-
-```bash
-poetry install
-```
-
-Run tests:
-
-```bash
-poetry run pytest
-```
-
-## Requirements
-
-- Python 3.11 or higher
+| `define` | Binds a symbol in the current environment |
+| `print` | Writes an evaluated value to stdout |
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
